@@ -44,6 +44,25 @@ auth:
 python:
   pythonBuffered: 1
   connectTimeout: 60
+# Who may change access; see auth_api/services/authorization_service.py
+adminChecks:
+  # "APP/GROUP": its members may change APP's memberships
+  adminGroupPaths:
+    - COMPLIANCE/SUPERUSER
+    - COMPLIANCE/ADMIN
+    - CONDITION-REPO/INSTANCE_ADMIN
+    - ENGAGE/EAO_IT_ADMIN
+    - PUBLIC/INSTANCE_ADMIN
+    - SUBMIT/MPT_MANAGER
+    - TRACK/INSTANCE_ADMIN
+  # Changes every app's memberships, and enables or disables users
+  superAdminGroupPath: CENTRE/SUPER_USER
+  # Apps the super admin may remove users from but not add them to
+  superAdminNoGrantApps:
+    - COMPLIANCE
+  # "client id:APP": the client's service account may change APP's memberships; the client must vet its users
+  serviceClientApps:
+    - submit-service-account:SUBMIT
 cdogs:  
   tokenEndpoint: https://dev.loginproxy.gov.bc.ca/auth/realms/comsvcauth/protocol/openid-connect/token
   apiEndpoint: https://cdogs-test.api.gov.bc.ca/api/v2

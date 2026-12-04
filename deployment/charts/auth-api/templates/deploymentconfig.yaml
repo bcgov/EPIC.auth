@@ -130,6 +130,15 @@ spec:
               configMapKeyRef:
                 name: {{ .Chart.Name }}
                 key: CONNECT_TIMEOUT
+          # Admin checks; optional, so a ConfigMap without them uses the code's defaults
+          {{- range list "ADMIN_GROUP_PATHS" "SUPER_ADMIN_GROUP_PATH" "SUPER_ADMIN_NO_GRANT_APPS" "SERVICE_CLIENT_APPS" }}
+          - name: {{ . }}
+            valueFrom:
+              configMapKeyRef:
+                name: {{ $.Chart.Name }}
+                key: {{ . }}
+                optional: true
+          {{- end }}
         ports:
           - containerPort: 8080
             protocol: TCP

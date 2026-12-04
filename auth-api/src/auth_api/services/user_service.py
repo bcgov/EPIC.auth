@@ -6,6 +6,7 @@ from flask import current_app, g
 from auth_api.exceptions import ResourceNotFoundError, UnprocessableEntityError
 
 from ..utils.util import get_current_app
+from .authorization_service import AuthorizationService
 from .keycloak import KeycloakService
 
 
@@ -55,6 +56,8 @@ class UserService:
         :return: The updated user representation.
         """
         cls._validate_user_update_allowed_fields(user_data)
+        # Disabling an account locks the user out of every app in the realm
+        AuthorizationService.ensure_super_admin(f"update {username} ({', '.join(sorted(user_data))})")
 
         # ⚠️ IMPORTANT: Keycloak's PUT /users/{id} endpoint does NOT merge data.
         # It expects the FULL UserRepresentation and will REPLACE missing fields with null/empty values.
@@ -170,6 +173,9 @@ class UserService:
             ),
             None,
         )
+        if not group:
+            raise ResourceNotFoundError(f"Group '{group_name}' doesn't exist under '{app_name}'")
+        AuthorizationService.ensure_app_admin(f"add {user_id} to {group['path']}", group["path"], granting=True)
         result = KeycloakService.update_user_group(user_id, group["id"])
         all_groups_except_new_group = [
             cgroup
@@ -202,6 +208,7 @@ class UserService:
         )
         if not group:
             raise ResourceNotFoundError("Group doesn't exist with the given name")
+        AuthorizationService.ensure_app_admin(f"remove {user_id} from {group['path']}", group["path"])
         if group.get("subGroupCount", 0) > 0:
             if del_sub_group_mappings is False:
                 raise UnprocessableEntityError(
@@ -222,6 +229,8 @@ class UserService:
     @classmethod
     def delete_all_user_groups(cls, user_id):
         """Delete all user-group mappings for a user."""
+        # Spans every app, so no single app's admin may do it
+        AuthorizationService.ensure_super_admin(f"remove {user_id} from all groups")
         mapped_groups = cls.get_groups_by_username(user_id)
         results = []
         kc_user_id = KeycloakService.get_user_by_username(user_id)["id"]
@@ -314,6 +323,9 @@ class UserService:
                     f"Group '{group_name}' not found."
                 )
 
+        AuthorizationService.ensure_app_admin(
+            f"add {username} to {target_group['path']}", target_group["path"], granting=True
+        )
         return KeycloakService.update_user_group(username, target_group["id"])
 
     @classmethod

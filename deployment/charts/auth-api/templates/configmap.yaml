@@ -17,3 +17,7 @@ data:
   KEYCLOAK_BASE_URL: {{ .Values.auth.keycloak.uri }}
   KEYCLOAK_REALM_NAME: {{ .Values.auth.keycloak.realm }}
   CONNECT_TIMEOUT: "{{ .Values.python.connectTimeout }}"
+  ADMIN_GROUP_PATHS: "{{ join "," .Values.adminChecks.adminGroupPaths }}"
+  SUPER_ADMIN_GROUP_PATH: "{{ .Values.adminChecks.superAdminGroupPath }}"
+  SUPER_ADMIN_NO_GRANT_APPS: "{{ join "," .Values.adminChecks.superAdminNoGrantApps }}"
+  SERVICE_CLIENT_APPS: "{{ join "," .Values.adminChecks.serviceClientApps }}"

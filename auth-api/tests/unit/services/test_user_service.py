@@ -60,6 +60,12 @@ class TestGetUserByEmail:
 class TestAssignUserToNamedGroup:
     """Tests for UserService.assign_user_to_named_group."""
 
+    @pytest.fixture(autouse=True)
+    def _allow_caller(self):
+        """Let the caller through; test_authorization_service.py covers the admin check."""
+        with patch("auth_api.services.user_service.AuthorizationService"):
+            yield
+
     @patch("auth_api.services.user_service.KeycloakService")
     def test_assign_user_to_group_without_subgroup(self, mock_kc, app):
         """Test assigning user to a top-level group."""
