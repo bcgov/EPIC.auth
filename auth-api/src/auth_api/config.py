@@ -91,6 +91,21 @@ def _get_config(config_key: str, **kwargs):
     return value
 
 
+def _split_list(value) -> list:
+    """Split a comma-separated setting, dropping blanks and edge slashes."""
+    return [item.strip().strip("/") for item in str(value or "").split(",") if item.strip()]
+
+
+def _split_pairs(value) -> dict:
+    """Split "client:APP,..." into {client: [APP, ...]}, skipping incomplete entries."""
+    pairs = {}
+    for item in _split_list(value):
+        client, _, app_name = item.partition(":")
+        if client.strip() and app_name.strip():
+            pairs.setdefault(client.strip(), []).append(app_name.strip().strip("/"))
+    return pairs
+
+
 class _Config:  # pylint: disable=too-few-public-methods
     """Base class configuration that should set reasonable defaults for all the other configurations."""
 
@@ -130,6 +145,18 @@ class _Config:  # pylint: disable=too-few-public-methods
     KEYCLOAK_ADMIN_CLIENT = _get_config("KEYCLOAK_ADMIN_CLIENT")
     KEYCLOAK_ADMIN_SECRET = _get_config("KEYCLOAK_ADMIN_SECRET")
     CONNECT_TIMEOUT = _get_config("CONNECT_TIMEOUT", default=60)
+
+    # Members of a listed "APP/GROUP" may change APP's memberships; see services/authorization_service.py
+    ADMIN_GROUP_PATHS = _split_list(_get_config("ADMIN_GROUP_PATHS", default=(
+        "COMPLIANCE/SUPERUSER,COMPLIANCE/ADMIN,CONDITION-REPO/INSTANCE_ADMIN,ENGAGE/EAO_IT_ADMIN,"
+        "PUBLIC/INSTANCE_ADMIN,SUBMIT/MPT_MANAGER,TRACK/INSTANCE_ADMIN"
+    )))
+    # May change every app's memberships, and enable or disable users
+    SUPER_ADMIN_GROUP_PATH = str(_get_config("SUPER_ADMIN_GROUP_PATH", default="CENTRE/SUPER_USER")).strip("/")
+    # Apps the super admin may remove users from but not add them to
+    SUPER_ADMIN_NO_GRANT_APPS = _split_list(_get_config("SUPER_ADMIN_NO_GRANT_APPS", default="COMPLIANCE"))
+    # "client id:APP": the client's service account may change APP's memberships; the client must vet its users
+    SERVICE_CLIENT_APPS = _split_pairs(_get_config("SERVICE_CLIENT_APPS", default="submit-service-account:SUBMIT"))
 
 
 class DevConfig(_Config):  # pylint: disable=too-few-public-methods
